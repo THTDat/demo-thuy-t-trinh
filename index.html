@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Deadline Manager</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family: Arial;
+}
+
+body{
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background: linear-gradient(135deg,#0f172a,#1e3a8a);
+}
+
+.container{
+    width:420px;
+    padding:20px;
+    border-radius:16px;
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(12px);
+    border:1px solid rgba(255,255,255,0.2);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    color:white;
+}
+
+h2{
+    text-align:center;
+    margin-bottom:15px;
+}
+
+input{
+    width:100%;
+    padding:10px;
+    margin:6px 0;
+    border:none;
+    border-radius:10px;
+    outline:none;
+}
+
+button{
+    width:100%;
+    padding:10px;
+    border:none;
+    border-radius:10px;
+    background: linear-gradient(90deg,#38bdf8,#6366f1);
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+button:hover{
+    transform:scale(1.03);
+}
+
+.task{
+    margin-top:10px;
+    padding:12px;
+    background: rgba(255,255,255,0.15);
+    border-radius:12px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.task small{
+    opacity:0.8;
+}
+
+.delete{
+    background:#ef4444;
+    padding:6px 10px;
+    border-radius:8px;
+    border:none;
+    color:white;
+    cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>📅 Deadline Manager</h2>
+
+    <input id="name" placeholder="Tên deadline">
+    <input id="time" type="datetime-local">
+    <button onclick="addTask()">+ Thêm</button>
+
+    <div id="list"></div>
+</div>
+
+<script>
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+if("Notification" in window){
+    Notification.requestPermission();
+}
+
+function save(){
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+function addTask(){
+    let name = document.getElementById("name").value;
+    let time = document.getElementById("time").value;
+
+    if(!name || !time) return;
+
+    tasks.push({name,time,notified:false});
+    save();
+    render();
+}
+
+function deleteTask(i){
+    tasks.splice(i,1);
+    save();
+    render();
+}
+
+function countdown(time){
+    let diff = new Date(time) - new Date();
+
+    if(diff <= 0) return "Hết hạn";
+
+    let h = Math.floor(diff/3600000);
+    let m = Math.floor(diff/60000)%60;
+    let s = Math.floor(diff/1000)%60;
+
+    return `${h}h ${m}m ${s}s`;
+}
+
+function render(){
+    let list = document.getElementById("list");
+    list.innerHTML = "";
+
+    tasks.forEach((t,i)=>{
+        let div = document.createElement("div");
+        div.className = "task";
+
+        div.innerHTML = `
+            <div>
+                <b>${t.name}</b><br>
+                <small>⏳ ${countdown(t.time)}</small>
+            </div>
+            <button class="delete" onclick="deleteTask(${i})">X</button>
+        `;
+
+        list.appendChild(div);
+    });
+}
+
+render();
+
+setInterval(()=>{
+    tasks.forEach((t)=>{
+        let diff = new Date(t.time) - new Date();
+
+        if(diff < 10000 && diff > 0 && !t.notified){
+            t.notified = true;
+            save();
+
+            if(Notification.permission === "granted"){
+                new Notification("⏰ Deadline sắp tới!", {
+                    body: t.name
+                });
+            }
+        }
+    });
+
+    render();
+},1000);
+</script>
+
+</body>
+</html>
